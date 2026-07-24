@@ -144,6 +144,9 @@ doesn't already exist, then lets you pick fact values from dropdowns and
 press Evaluate. The distillation app additionally shows the resulting
 structure diagram(s) inline.
 
+![Distillation pairing advisor](gui/screenshots/distillation_pairing_app.png)
+![Tank control-action advisor](gui/screenshots/tank_control_app.png)
+
 ## Example output
 
 ```
