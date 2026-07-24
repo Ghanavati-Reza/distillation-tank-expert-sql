@@ -51,45 +51,77 @@ populates them, `queries.sql` holds the rule-matching query for that system.
 ## Distillation pairing: rule content
 
 Two independent rule groups share the same query, distinguished by the
-premises they declare:
+premises they declare.
 
-- **Pressure control** (8 rules, `EVID 1,2,3` premises: vapor in top
-  product, pressure range, non-condensables in venting → `EVID 4`
-  conclusion, one of 8 named structures). The 8 combinations of the three
-  binary facts are matched to the 8 pressure-control structures described
-  in the report, each backed by a specific passage (e.g. vacuum with a
-  negligible vent works regardless of non-condensables → structure 1;
-  atmospheric with a vent present and heavy non-condensables → structure 7).
-- **Composition control**, in two variants matching the report's one-point
-  vs. two-point control:
-  - *Two-point* (`rules_two_point`, `EVID 5,6,7` premises: reflux ratio,
-    boilup ratio, and their comparison → `EVID 10` conclusion: DV/LB/LV) —
-    18 rules derived from the report's material-balance pairing table
-    (Reflux Ratio × Boilup Ratio buckets, with the comparison fact
-    resolving the two ambiguous diagonal cells).
-  - *One-point* (`rules_one_point`, adds `EVID 8`: desired product →
-    `EVID 9` conclusion, one of 6 structures) — 36 rules: the same
-    material-balance logic, further split by which product (top/bottom)
-    is the one being controlled.
+### Pressure control (8 rules)
+
+Premises: vapor in the top product (neglectable/considerable), pressure
+range (sub-atmospheric/atmospheric-or-above), non-condensables in the
+venting flow (neglectable/considerable) — `EVID 1,2,3`. Conclusion: one of
+8 named pressure-control structures — `EVID 4`. All 8 combinations of the
+three binary facts are covered:
+
+| Vapor at top | Pressure range | Non-condensables | Structure | Notes |
+|---|---|---|---|---|
+| Neglectable | Sub-atmospheric | Neglectable | 1 | Vacuum column, condenser-overhead pressure control |
+| Neglectable | Sub-atmospheric | Considerable | 6 | Vacuum column, dry (condenser-less) ejector system |
+| Considerable | Sub-atmospheric | Neglectable | 5 | Vacuum column, alternate dry ejector routing |
+| Considerable | Sub-atmospheric | Considerable | 4 | Vacuum column with a real vapor product; non-condensables required in the return line |
+| Neglectable | Atmospheric or above | Neglectable | 3 | Atmospheric column, direct condenser/accumulator loop |
+| Neglectable | Atmospheric or above | Considerable | 2 | Same siting as structure 3, plus a purge for accumulated inerts |
+| Considerable | Atmospheric or above | Neglectable | 8 | Atmospheric column, direct vent-line pressure control |
+| Considerable | Atmospheric or above | Considerable | 7 | Atmospheric column, paired level/pressure controllers venting inerts once the drum fills |
+
+### Composition control (two variants)
+
+Both variants start from the same **material-balance pairing** — which two
+of {reflux `D`, reflux-drum level `L`, boilup `V`, column-base level `B`}
+control the reflux-drum and column-base levels — decided from reflux ratio
+(RR) and boilup ratio (BR) buckets:
+
+| RR \ BR | Small | Medium | Large |
+|---|---|---|---|
+| **Small** | DB | DV | DV |
+| **Medium** | LB | DV or LB * | DV |
+| **Large** | LB | LB | DV or LB * |
+
+\* the two ambiguous diagonal cells are resolved by a fourth fact — whether
+BR/2 is bigger or smaller than RR — bigger → DV, smaller → LB.
+
+- **Two-point control** (`rules_two_point`, `EVID 5,6,7` premises: RR, BR,
+  BR/2-vs-RR comparison → `EVID 10` conclusion) — 18 rules. Since both
+  column-end compositions matter here, the material-balance result directly
+  names the composition-control structure: `LB → DV`, `DV → LB`, `DB → LV`.
+- **One-point control** (`rules_one_point`, adds `EVID 8`: desired product,
+  top or bottom → `EVID 9` conclusion) — 36 rules. Only one composition is
+  actively controlled, so the material-balance result is further split by
+  which product is desired: `DB → structure 1 (top) / 2 (bottom)`,
+  `LB → structure 3 (top) / 4 (bottom)`, `DV → structure 5 (top) / 6 (bottom)`.
 
 The images referenced by `var_labels.address` (`images/PressureScheme/*`,
-`images/OnePoint/*`, `images/TwoPoint/*`) are the structure diagrams from
-the original report.
+`images/OnePoint/*`, `images/TwoPoint/*`) are the corresponding structure
+diagrams (P&ID sketches of each numbered scheme above).
 
 ## Tank control: rule content
 
-162 rules (`3×3×3×3×2`, one per combination of level error, temperature
-error, rate of level error, rate of temperature error, and volatility —
-matching the report's own count), each concluding both an inlet-valve
-change and a heat change. The two outputs are computed independently:
+162 rules — every combination of level error, temperature error, rate of
+level error, rate of temperature error (each Negative/Zero/Positive), and
+volatility (Small/Large): `3×3×3×3×2`. Each rule concludes both an
+inlet-valve change and a heat change, computed independently from a shared
+error/rate-of-error table (7 output levels, from strongly-decrease `NL` to
+strongly-increase `PL`):
 
-- **Valve change** depends only on level error and its rate, via a
-  standard symmetric error/rate-of-error rule table (7 output levels from
-  strongly-decrease to strongly-increase).
-- **Heat change** uses the same table on temperature error and its rate,
-  then is damped one step toward zero when volatility is "Large" (a
-  volatile liquid overshoots more per unit of heat added, so smaller
-  corrections avoid overcorrecting).
+| error \ rate-of-error | Negative | Zero | Positive |
+|---|---|---|---|
+| **Negative** | NL | NM | NS |
+| **Zero** | NS | Z | PS |
+| **Positive** | PS | PM | PL |
+
+- **Valve change** = this table applied to (level error, rate of level error).
+- **Heat change** = this table applied to (temperature error, rate of
+  temperature error), then damped one step toward zero when volatility is
+  "Large" (a volatile liquid overshoots more per unit of heat added, so a
+  smaller correction avoids overcorrecting).
 
 ## Repository layout
 
