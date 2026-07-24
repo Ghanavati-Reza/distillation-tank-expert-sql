@@ -104,13 +104,18 @@ tank_control/
   data.sql        (generated)
   queries.sql
 scripts/
-  generate.py     rebuilds both data.sql files from the rule logic above
-  demo.py         loads both systems into SQLite and runs example fact sets
+  generate.py               rebuilds both data.sql files from the rule logic above
+  demo.py                   loads both systems into SQLite and runs example fact sets
+  build_databases.m         builds distillation_pairing.db / tank_control.db from the .sql files
+  split_sql_statements.m    shared helper: splits a .sql file into individual statements
+gui/
+  DistillationPairingApp.m  MATLAB App for the distillation pairing advisor
+  TankControlApp.m          MATLAB App for the tank control-action advisor
 ```
 
 ## Usage
 
-Requires Python 3 (standard library `sqlite3` only — no extra packages).
+### Python (no dependencies beyond the standard library)
 
 ```
 python scripts/demo.py
@@ -124,6 +129,20 @@ sqlite3 dist.db < distillation_pairing/data.sql
 sqlite3 dist.db "INSERT INTO available_facts VALUES (1,1),(2,1),(3,1),(5,3),(6,1),(7,2);"
 sqlite3 dist.db < distillation_pairing/queries.sql
 ```
+
+### MATLAB GUI
+
+Requires MATLAB with Database Toolbox (for the built-in `sqlite()` connection).
+
+```matlab
+addpath('gui'); addpath('scripts');
+DistillationPairingApp;   % or: TankControlApp;
+```
+
+Each app builds its `.db` file on first run (via `build_databases.m`) if it
+doesn't already exist, then lets you pick fact values from dropdowns and
+press Evaluate. The distillation app additionally shows the resulting
+structure diagram(s) inline.
 
 ## Example output
 
